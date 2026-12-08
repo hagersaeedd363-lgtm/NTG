@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PitchDex Player Database</title>
+<meta name="claude:search" content="A football card player database for a mobile soccer game: browse and search collectible player cards, filter by position, league and rating, open a card for full stats and a radar chart. Includes a side-by-side compare tool and a drag-free squad builder on a pitch with team rating and chemistry. Dark stadium look with gold, elite and legend card tiers, similar to fan card-database sites.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a fan site for a card-collecting football game, loud but tidy
+   IDEA a floodlit stadium tunnel where the cards are laid out like a binder of collectibles
+   PICTURE the card grid itself; each card drawn with tier foil, rating, portrait and six stats
+   COLOUR night pitch green ground, chalk-white ink, foil tiers: gold, ruby elite, prism legend
+   TYPE Barlow Condensed for numbers and names, Barlow for text
+   LAYOUT slim nav, filter bar, card grid filling width; phone: one filter row that scrolls, two cards per row */
+:root{color-scheme:dark;--bg:#07170f;--bg2:#0c2418;--line:#1d3f2c;--ink:#eef5ef;--mute:#9cb7a6;--acc:#3ff08f;--gold:#e8c35a;--ruby:#e2445f;--card:#10291c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+.disp{font-family:"Barlow Condensed",Impact,sans-serif}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{max-width:1240px;margin:auto;display:flex;align-items:center;gap:20px;padding:10px max(16px,4vw);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 26px/1 "Barlow Condensed",sans-serif}
+.logo svg{width:34px;height:34px}
+.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.tabs a{padding:10px 16px;border-radius:10px;text-decoration:none;font:700 18px/1 "Barlow Condensed",sans-serif;color:var(--mute)}
+.tabs a:hover{color:var(--ink);background:var(--bg2)}
+.tabs a[aria-current]{color:#05140c;background:var(--acc)}
+main{max-width:1240px;margin:auto;padding:24px max(16px,4vw) 48px}
+.hero{background:radial-gradient(ellipse 60% 120% at 80% -20%,#2c6b47 0,transparent 60%),radial-gradient(ellipse 50% 100% at 10% -30%,#1e5236 0,transparent 60%),var(--bg);border-bottom:1px solid var(--line)}
+.hero-in{max-width:1240px;margin:auto;padding:28px max(16px,4vw) 22px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(34px,5vw,52px)/1.02 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font:800 32px/1.05 "Barlow Condensed",sans-serif;margin:0 0 14px}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+.kpis{display:flex;gap:28px;flex-wrap:wrap}
+.kpis b{display:block;font:800 34px/1 "Barlow Condensed",sans-serif}
+.kpis span{color:var(--mute);font-size:14px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.filters input,.filters select,.btn{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);padding:0 12px;font-size:16px}
+.filters input{flex:1 1 220px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font:700 16px/1 "Barlow Condensed",sans-serif;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--ink);color:#07170f;border-color:var(--ink)}
+.btn{cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);color:#05140c;border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.count{color:var(--mute);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:18px}
+.pc{--t1:#f6dc86;--t2:#b98a2b;--tx:#2a1d04;position:relative;aspect-ratio:3/4.15;border:0;padding:0;cursor:pointer;background:none;color:var(--tx);transition:transform .18s}
+.pc:hover{transform:translateY(-4px)}
+.pc .shape{position:absolute;inset:0;clip-path:polygon(50% 0,100% 6%,100% 86%,50% 100%,0 86%,0 6%);background:linear-gradient(155deg,var(--t1),var(--t2));box-shadow:inset 0 0 0 2px #fff4}
+.pc .shape::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(120deg,#fff0 0 14px,#ffffff14 14px 16px)}
+.pc.elite{--t1:#ff7a8e;--t2:#7a0f25;--tx:#fff}
+.pc.legend{--t1:#c9f7ff;--t2:#5b4bd6;--tx:#fff}
+.pc.legend .shape{background:linear-gradient(155deg,#d6fff5,#7fd4ff 35%,#8b6dff 70%,#ff8fd8)}
+.pc.base{--t1:#d7e0dc;--t2:#7d8c86;--tx:#162019}
+.pc .in{position:absolute;inset:7% 9% 9%;display:grid;grid-template-rows:auto 1fr auto auto;text-align:center}
+.pc .top{display:flex;justify-content:space-between;align-items:start;text-align:left}
+.pc .ovr{font:800 clamp(28px,3.2vw,38px)/.9 "Barlow Condensed",sans-serif}
+.pc .pos{font:700 15px/1 "Barlow Condensed",sans-serif;display:block;margin-top:2px}
+.pc .flag{width:24px;height:16px;border-radius:2px;display:block;margin-top:6px;box-shadow:0 0 0 1px #0003}
+.pc .face{width:78%;margin:-14% auto 0;align-self:end}
+.pc .nm{font:800 17px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid currentColor;padding-top:4px;margin-top:2px}
+.pc .st{display:grid;grid-template-columns:repeat(3,1fr);font:600 13px/1.25 "Barlow Condensed",sans-serif;margin-top:4px;gap:0 4px}
+.pc .st b{font-weight:800}
+.empty{padding:60px 0;text-align:center;color:var(--mute)}
+.view{display:none}.view.on{display:block}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg2);color:var(--ink);padding:0;width:min(860px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+dialog::backdrop{background:#000b}
+.dl{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;padding:26px}
+.dl .pc{width:100%;cursor:default}
+.dl .pc:hover{transform:none}
+.close{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:22px;z-index:2}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px 16px;margin:6px 0 16px;color:var(--mute);font-size:14px}
+.meta b{display:block;color:var(--ink);font-size:16px}
+.attr{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 24px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;align-items:center;gap:10px;font-size:15px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+.v{text-align:right;font:800 18px/1.6 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.radar{width:100%;max-width:300px;display:block;margin:4px 0 10px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.cmp .pc{width:min(220px,100%);margin:10px auto 0;display:block}
+.cmp select{width:100%}
+.crow{display:grid;grid-template-columns:2.4em minmax(0,1fr) 5em minmax(0,1fr) 2.4em;align-items:center;gap:8px;margin:8px 0}
+.crow .l{direction:rtl}
+.crow span{text-align:center;color:var(--mute);font-size:14px;white-space:nowrap}
+.sq{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
+.pitch{position:relative;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:repeating-linear-gradient(0deg,#17603a 0 10%,#145534 10% 20%)}
+.pitch svg.lines{position:absolute;inset:0;width:100%;height:100%}
+.slot{position:absolute;transform:translate(-50%,-50%);width:clamp(62px,15%,110px);border:0;background:none;padding:0;cursor:pointer}
+.slot .pc{width:100%;pointer-events:none}
+.slot .add{aspect-ratio:3/4.15;border:2px dashed #ffffff80;border-radius:12px;display:grid;place-items:center;font:800 20px/1 "Barlow Condensed",sans-serif;color:#fff;background:#0003}
+.slot .pc .st,.slot .pc .flag{display:none}
+.slot .pc .nm{font-size:12px}
+.slot .pc .ovr{font-size:20px}
+.slot .pc .pos{font-size:11px}
+.panel{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--bg2)}
+.big{font:800 64px/1 "Barlow Condensed",sans-serif}
+.lbl{color:var(--mute);font-size:14px}
+.chem{display:flex;gap:3px;margin:8px 0 18px}
+.chem i{flex:1;height:10px;border-radius:2px;background:var(--line)}
+.chem i.on{background:var(--acc)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;padding:20px;max-height:62vh;overflow:auto}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer div{max-width:1240px;margin:auto;padding:24px max(16px,4vw);display:flex;gap:12px 32px;flex-wrap:wrap;justify-content:space-between}
+@media(max-width:760px){.dl{grid-template-columns:1fr}.dl>.pc{max-width:220px;margin:auto}.cmp{grid-template-columns:1fr 1fr}.cmp .mid{grid-column:1/-1;order:3}.sq{grid-template-columns:1fr}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tabs{margin-left:0;width:100%}.tabs a{flex:1;text-align:center;padding:10px 6px}.chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px}.chip{flex:none}.pc .nm{font-size:15px}.pc .st{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.pc{transition:none}}
+</style>
+</head>
+<body>
+<header><nav class="nav">
+  <a class="logo" href="#players" aria-label="PitchDex home"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 37 6v24L20 38 3 30V6z" fill="#3ff08f"/><path d="M20 7 32 10v17l-12 6-12-6V10z" fill="#07170f"/><circle cx="20" cy="20" r="7" fill="none" stroke="#3ff08f" stroke-width="2.4"/><path d="M20 13v14M13 20h14" stroke="#3ff08f" stroke-width="2"/></svg>PitchDex</a>
+  <div class="tabs" role="navigation">
+    <a href="#players" data-v="players">Players</a>
+    <a href="#compare" data-v="compare">Compare</a>
+    <a href="#squad" data-v="squad">Squad builder</a>
+  </div>
+</nav></header>
+
+<section class="hero"><div class="hero-in">
+  <div><h1 id="ttl">Every card in the game, rated and ranked</h1>
+  <p class="sub" id="sb">Search the full player database, open any card for its stats, and build your best eleven.</p></div>
+  <div class="kpis" id="kpis"></div>
+</div></section>
+
+<main>
+  <section class="view" id="v-players">
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search player, club or nation" aria-label="Search players">
+      <select id="lg" aria-label="League"></select>
+      <select id="sort" aria-label="Sort">
+        <option value="ovr">Highest rated</option><option value="pac">Fastest</option><option value="sho">Best shooting</option><option value="pas">Best passing</option><option value="def">Best defending</option><option value="name">Name A to Z</option>
+      </select>
+      <div class="chips" id="pos"></div>
+    </div>
+    <p class="count" id="cnt"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="view" id="v-compare">
+    <div class="cmp">
+      <div><select id="ca" class="btn" aria-label="First player"></select><div id="cA"></div></div>
+      <div class="mid panel" id="cM"></div>
+      <div><select id="cb" class="btn" aria-label="Second player"></select><div id="cB"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-squad">
+    <div class="sq">
+      <div class="pitch" id="pitch">
+        <svg class="lines" viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="#ffffff55" stroke-width=".5"><rect x="4" y="4" width="92" height="117"/><line x1="4" y1="62.5" x2="96" y2="62.5"/><circle cx="50" cy="62.5" r="11"/><rect x="24" y="4" width="52" height="18"/><rect x="24" y="103" width="52" height="18"/><rect x="37" y="4" width="26" height="7"/><rect x="37" y="114" width="26" height="7"/></svg>
+      </div>
+      <div class="panel">
+        <label class="lbl" for="form">Formation</label>
+        <select id="form" class="btn" style="width:100%;margin:6px 0 18px"></select>
+        <div style="display:flex;gap:32px;flex-wrap:wrap">
+          <div><div class="lbl">Team rating</div><div class="big" id="tovr">0</div></div>
+          <div><div class="lbl">Chemistry</div><div class="big" id="tchem">0</div></div>
+        </div>
+        <div class="chem" id="chembar"></div>
+        <p class="lbl">Players earn chemistry for each teammate who shares their league or nation, up to 3 each. Click a spot on the pitch to pick a player.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn pri" id="auto">Auto-fill best eleven</button>
+          <button class="btn" id="clr">Clear squad</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div><span>PitchDex is a fan database demo. Players, clubs and stats are fictional sample data.</span><span>Ratings update with each in-game event.</span></div></footer>
+
+<dialog id="dlg"><button class="close" aria-label="Close" data-close>&times;</button><div id="dlgBody"></div></dialog>
+
+<script>
+{
+let seed=20261208;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;const pick=a=>a[Math.floor(rnd()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NATIONS=[["Valdoria",["#c8102e","#fff","#c8102e"]],["Nordhavn",["#0a3d91","#ffd200","#0a3d91"]],["Costa Brava",["#009b3a","#fedf00","#002776"]],["Ilyria",["#000","#dd0000","#ffce00"]],["Marrakai",["#c1272d","#006233","#c1272d"]],["Sundara",["#ff9933","#fff","#138808"]],["Kaldera",["#0055a4","#fff","#ef4135"]],["Tierra Alta",["#75aadb","#fff","#75aadb"]]];
+const LEAGUES={"Premier Isles":["Harbor City","Redmoor United","Ashford Rovers","Kingsgate"],"Liga Sol":["Real Solano","Atlético Marén","CD Brisa"],"Serie Alpina":["Monteverde","Inter Lago","AC Torrino"],"Bund Liga":["FC Eisenberg","Rhein 04","Union Kiel"],"Ligue Azur":["Olympique Mer","Lumière SC"]};
+const FIRST=["Luca","Mateo","Kofi","Elias","Rafael","Jonas","Idris","Tomas","Noah","Yusuf","Dario","Kenji","Marco","Ismael","Leon","Andrés","Theo","Samir","Viktor","Adem","Oskar","Bruno","Enzo","Malik"];
+const LAST=["Varga","Okafor","Lindqvist","Moreau","Castell","Brandt","Ferreira","Haddad","Novak","Silva","Rossi","Kowal","Mbeki","Ortega","Steiner","Duarte","Larsen","Benali","Aoki","Petrov","Mendes","Falk","Sorensen","Quaresma","Delacroix","Amari"];
+const PROF={ST:[.92,1,.8,.9,.4,.85],LW:[1,.9,.85,1,.4,.72],RW:[1,.9,.85,1,.4,.72],CAM:[.85,.88,1,1,.5,.7],CM:[.8,.8,1,.92,.8,.85],CDM:[.72,.68,.9,.82,1,1],LB:[.95,.55,.82,.85,.92,.85],RB:[.95,.55,.82,.85,.92,.85],CB:[.68,.45,.7,.66,1,1],GK:[.7,.4,.7,.6,1,.8]};
+const POS=Object.keys(PROF);const SK=["pac","sho","pas","dri","def","phy"];const SN=["Pace","Shooting","Passing","Dribbling","Defending","Physical"];
+const SKIN=["#f1c7a5","#dba47b","#b47a52","#8a5634","#5e3a22"];const HAIR=["#1b1209","#3b2412","#7a4a1e","#d9b36a","#222"];
+const LGS=Object.keys(LEAGUES);
+const P=[];
+for(let i=0;i<72;i++){
+  const pos=POS[i%POS.length],lg=pick(LGS),club=pick(LEAGUES[lg]),nat=pick(NATIONS);
+  const ovr=Math.round(i<6?97-i-rnd()*2:68+rnd()*28),tier=i<6?"legend":ovr>=90?"elite":ovr>=78?"gold":"base";
+  const s={};PROF[pos].forEach((w,k)=>s[SK[k]]=Math.max(25,Math.min(99,Math.round(ovr*w+(rnd()*10-5)+(w>.9?4:0)))));
+  P.push({id:i+1,name:pick(FIRST)+" "+pick(LAST),pos,lg,club,nat:nat[0],flag:nat[1],ovr,tier,...s,age:18+Math.floor(rnd()*17),foot:rnd()<.72?"Right":"Left",wf:1+Math.floor(rnd()*5),sm:1+Math.floor(rnd()*5),h:168+Math.floor(rnd()*26),skin:pick(SKIN),hair:pick(HAIR),style:Math.floor(rnd()*4)});
+}
+const byId=id=>P.find(p=>p.id==id);
+const flag=c=>`<svg class="flag" viewBox="0 0 3 2" preserveAspectRatio="none">${c.map((x,k)=>`<rect x="${k}" width="1" height="2" fill="${x}"/>`).join("")}</svg>`;
+const face=p=>{const hair=[`<path d="M28 34c0-16 44-16 44 0v6c-6-8-38-8-44 0z" fill="${p.hair}"/>`,`<path d="M27 38c-2-22 48-22 46 0-4-4-8-10-23-10s-19 6-23 10z" fill="${p.hair}"/>`,`<circle cx="50" cy="26" r="20" fill="${p.hair}"/>`,`<path d="M30 30c4-8 36-8 40 0v4H30z" fill="${p.hair}"/>`][p.style];
+  return `<svg class="face" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 100c2-22 18-30 36-30s34 8 36 30z" fill="#0004"/><path d="M18 100c2-18 15-26 32-26s30 8 32 26z" fill="currentColor" opacity=".25"/><rect x="42" y="56" width="16" height="16" rx="4" fill="${p.skin}"/><ellipse cx="50" cy="42" rx="20" ry="23" fill="${p.skin}"/><path d="M50 19c11 0 20 10 20 23 0 4-1 8-3 11 0-12-8-20-17-20" fill="#0001"/>${hair}<ellipse cx="42" cy="44" rx="2" ry="2.4" fill="#1a1a1a"/><ellipse cx="58" cy="44" rx="2" ry="2.4" fill="#1a1a1a"/><path d="M45 56q5 3 10 0" stroke="#5a2e1a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`};
+const card=(p,tag="button")=>`<${tag} class="pc ${p.tier}" data-id="${p.id}" ${tag=="button"?`aria-label="${esc(p.name)}, ${p.ovr} ${p.pos}"`:""}><span class="shape"></span><span class="in"><span class="top"><span><span class="ovr">${p.ovr}</span><span class="pos">${p.pos}</span>${flag(p.flag)}</span></span>${face(p)}<span class="nm">${esc(p.name.split(" ")[1])}</span><span class="st">${SK.map(k=>`<span><b>${p[k]}</b> ${k.toUpperCase()}</span>`).join("")}</span></span></${tag}>`;
+const col=v=>v>=90?"#3ff08f":v>=80?"#a6e35a":v>=70?"#e8c35a":v>=55?"#f0904a":"#e2445f";
+
+// state
+const store={get(k,d){try{return JSON.parse(localStorage.getItem("pdx-"+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem("pdx-"+k,JSON.stringify(v))}catch(e){}}};
+const F=store.get("f",{q:"",lg:"",pos:"",sort:"ovr"});
+const $=id=>document.getElementById(id);
+
+// players view
+$("lg").innerHTML=`<option value="">All leagues</option>`+LGS.map(l=>`<option>${esc(l)}</option>`).join("");
+$("pos").innerHTML=["All",...POS].map(p=>`<button class="chip" data-p="${p=="All"?"":p}">${p}</button>`).join("");
+$("q").value=F.q;$("lg").value=F.lg;$("sort").value=F.sort;
+const renderGrid=()=>{
+  const q=F.q.trim().toLowerCase();
+  let L=P.filter(p=>(!F.lg||p.lg==F.lg)&&(!F.pos||p.pos==F.pos)&&(!q||(p.name+" "+p.club+" "+p.nat).toLowerCase().includes(q)));
+  L.sort(F.sort=="name"?(a,b)=>a.name.localeCompare(b.name):(a,b)=>b[F.sort]-a[F.sort]||b.ovr-a.ovr);
+  $("grid").innerHTML=L.length?L.map(p=>card(p)).join(""):`<p class="empty" style="grid-column:1/-1">No players match. Try clearing a filter.</p>`;
+  $("cnt").textContent=`${L.length} player${L.length==1?"":"s"}`;
+  document.querySelectorAll("#pos .chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p==F.pos));
+  store.set("f",F);
+};
+$("q").oninput=e=>{F.q=e.target.value;renderGrid()};
+$("lg").onchange=e=>{F.lg=e.target.value;renderGrid()};
+$("sort").onchange=e=>{F.sort=e.target.value;renderGrid()};
+$("pos").onclick=e=>{const b=e.target.closest(".chip");if(b){F.pos=b.dataset.p;renderGrid()}};
+$("kpis").innerHTML=[[P.length,"cards"],[P.filter(p=>p.tier=="legend").length,"legends"],[Math.max(...P.map(p=>p.ovr)),"top rating"],[LGS.length,"leagues"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("");
+
+// detail dialog
+const radar=(sets)=>{const c=150,R=110,pt=(i,v)=>{const a=-Math.PI/2+i*Math.PI/3;return[c+Math.cos(a)*R*v/100,c+Math.sin(a)*R*v/100]};
+  const grid=[.25,.5,.75,1].map(f=>`<polygon points="${SK.map((_,i)=>pt(i,f*100).join(",")).join(" ")}" fill="none" stroke="#2a5a3f"/>`).join("");
+  const polys=sets.map(([p,c2])=>`<polygon points="${SK.map((k,i)=>pt(i,p[k]).join(",")).join(" ")}" fill="${c2}33" stroke="${c2}" stroke-width="2.5"/>`).join("");
+  const lab=SK.map((k,i)=>{const[x,y]=pt(i,128);return`<text x="${x}" y="${y+5}" text-anchor="middle" fill="#9cb7a6" font-size="14" font-family="Barlow Condensed" font-weight="700">${k.toUpperCase()}</text>`}).join("");
+  return`<svg class="radar" viewBox="0 0 300 300" role="img" aria-label="Stat radar">${grid}${polys}${lab}</svg>`};
+const stars=n=>"★".repeat(n)+"☆".repeat(5-n);
+const openP=id=>{const p=byId(id);if(!p)return;
+  $("dlgBody").innerHTML=`<div class="dl">${card(p,"div")}<div><h2>${esc(p.name)}</h2>
+  <div class="meta"><div>Club<b>${esc(p.club)}</b></div><div>League<b>${esc(p.lg)}</b></div><div>Nation<b>${esc(p.nat)}</b></div><div>Age<b>${p.age}</b></div><div>Height<b>${p.h} cm</b></div><div>Foot<b>${p.foot}</b></div><div>Weak foot<b>${stars(p.wf)}</b></div><div>Skill moves<b>${stars(p.sm)}</b></div></div>
+  ${radar([[p,"#3ff08f"]])}
+  <div class="attr">${SK.map((k,i)=>`<div class="row"><span>${SN[i]}</span><span class="bar"><i style="width:${p[k]}%;background:${col(p[k])}"></i></span><span class="v">${p[k]}</span></div>`).join("")}</div>
+  <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn pri" data-cmp="${p.id}">Compare this player</button></div></div></div>`;
+  $("dlg").showModal()};
+document.addEventListener("click",e=>{
+  const c=e.target.closest("#grid .pc");if(c)openP(c.dataset.id);
+  if(e.target.closest("[data-close]"))$("dlg").close();
+  const cm=e.target.closest("[data-cmp]");if(cm){C.a=+cm.dataset.cmp;store.set("c",C);$("dlg").close();location.hash="compare"}
+});
+$("dlg").addEventListener("click",e=>{if(e.target==$("dlg"))$("dlg").close()});
+
+// compare
+const C=store.get("c",{a:1,b:2});
+const opts=[...P].sort((a,b)=>b.ovr-a.ovr).map(p=>`<option value="${p.id}">${p.ovr} ${p.pos} · ${esc(p.name)}</option>`).join("");
+$("ca").innerHTML=opts;$("cb").innerHTML=opts;
+const renderCmp=()=>{const a=byId(C.a)||P[0],b=byId(C.b)||P[1];$("ca").value=a.id;$("cb").value=b.id;
+  $("cA").innerHTML=card(a,"div");$("cB").innerHTML=card(b,"div");
+  const tot=p=>SK.reduce((s,k)=>s+p[k],0);
+  $("cM").innerHTML=radar([[a,"#3ff08f"],[b,"#e2445f"]])+[["ovr","Overall"],...SK.map((k,i)=>[k,SN[i]])].map(([k,n])=>{const w=a[k]>b[k]?"a":b[k]>a[k]?"b":"";
+    return`<div class="crow"><b class="v" style="color:${w=="a"?"#3ff08f":"inherit"}">${a[k]}</b><span class="bar l"><i style="width:${a[k]}%;background:#3ff08f"></i></span><span>${n}</span><span class="bar"><i style="width:${b[k]}%;background:#e2445f"></i></span><b class="v" style="text-align:left;color:${w=="b"?"#e2445f":"inherit"}">${b[k]}</b></div>`}).join("")+
+    `<p class="lbl" style="text-align:center;margin:12px 0 0">Total face stats ${tot(a)} vs ${tot(b)}</p>`;
+  store.set("c",C)};
+$("ca").onchange=e=>{C.a=+e.target.value;renderCmp()};$("cb").onchange=e=>{C.b=+e.target.value;renderCmp()};
+
+// squad
+const FORMS={"4-3-3":[["GK",50,90],["LB",15,70],["CB",37,74],["CB",63,74],["RB",85,70],["CM",28,50],["CDM",50,56],["CM",72,50],["LW",18,24],["ST",50,16],["RW",82,24]],
+"4-4-2":[["GK",50,90],["LB",15,70],["CB",37,74],["CB",63,74],["RB",85,70],["LW",15,44],["CM",38,50],["CM",62,50],["RW",85,44],["ST",37,18],["ST",63,18]],
+"3-5-2":[["GK",50,90],["CB",25,73],["CB",50,76],["CB",75,73],["LW",12,46],["CDM",35,56],["CAM",50,38],["CDM",65,56],["RW",88,46],["ST",37,16],["ST",63,16]]};
+$("form").innerHTML=Object.keys(FORMS).map(f=>`<option>${f}</option>`).join("");
+const S=store.get("s",{f:"4-3-3",xi:[]});$("form").value=S.f;
+let slotAt=-1;
+const chemOf=(i,xi)=>{const p=byId(xi[i]);if(!p)return 0;let n=0;xi.forEach((id,j)=>{const q=byId(id);if(q&&j!=i&&(q.lg==p.lg||q.nat==p.nat))n++});return Math.min(3,n)};
+const renderSq=()=>{const F2=FORMS[S.f];
+  $("pitch").querySelectorAll(".slot").forEach(n=>n.remove());
+  $("pitch").insertAdjacentHTML("beforeend",F2.map(([pos,x,y],i)=>{const p=byId(S.xi[i]);return`<button class="slot" data-i="${i}" style="left:${x}%;top:${y}%" aria-label="${pos} slot${p?": "+esc(p.name):", empty"}">${p?card(p,"div"):`<span class="add" style="display:grid">${pos}<br>+</span>`}</button>`}).join(""));
+  const ps=S.xi.map(byId).filter(Boolean);
+  $("tovr").textContent=ps.length?Math.round(ps.reduce((s,p)=>s+p.ovr,0)/ps.length):0;
+  const ch=F2.reduce((s,_,i)=>s+chemOf(i,S.xi),0);$("tchem").textContent=ch;
+  $("chembar").innerHTML=Array.from({length:33},(_,i)=>`<i class="${i<ch?"on":""}"></i>`).join("");
+  store.set("s",S)};
+$("pitch").onclick=e=>{const s=e.target.closest(".slot");if(!s)return;slotAt=+s.dataset.i;const pos=FORMS[S.f][slotAt][0];
+  const L=P.filter(p=>p.pos==pos&&!S.xi.includes(p.id)).sort((a,b)=>b.ovr-a.ovr);
+  $("dlgBody").innerHTML=`<div style="padding:22px 22px 0"><h2>Pick a ${pos}</h2><p class="lbl" style="margin:0">${L.length} available, best first.${S.xi[slotAt]?` <button class="btn" id="rm" style="margin-left:8px">Remove current</button>`:""}</p></div><div class="pick">${L.map(p=>card(p)).join("")}</div>`;
+  $("dlg").showModal()};
+$("dlgBody").addEventListener("click",e=>{if(slotAt<0)return;
+  if(e.target.id=="rm"){S.xi[slotAt]=null;$("dlg").close();renderSq();return}
+  const c=e.target.closest(".pick .pc");if(c){S.xi[slotAt]=+c.dataset.id;$("dlg").close();renderSq()}});
+$("dlg").addEventListener("close",()=>{slotAt=-1});
+$("form").onchange=e=>{S.f=e.target.value;S.xi=[];renderSq()};
+$("clr").onclick=()=>{S.xi=[];renderSq()};
+$("auto").onclick=()=>{const used=new Set();S.xi=FORMS[S.f].map(([pos])=>{const p=P.filter(q=>q.pos==pos&&!used.has(q.id)).sort((a,b)=>b.ovr-a.ovr)[0];if(p){used.add(p.id);return p.id}return null});renderSq()};
+if(!S.xi.length)$("auto").onclick();
+
+// routing
+const HERO={players:["Every card in the game, rated and ranked","Search the full player database, open any card for its stats, and build your best eleven."],compare:["Head to head","Pick two cards and see who wins on every stat."],squad:["Build your best eleven","Choose a formation, fill each spot and balance rating against chemistry."]};
+const route=()=>{const v=HERO[location.hash.slice(1)]?location.hash.slice(1):"players";
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id=="v-"+v));
+  document.querySelectorAll(".tabs a").forEach(a=>a.dataset.v==v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  $("ttl").textContent=HERO[v][0];$("sb").textContent=HERO[v][1];$("kpis").style.display=v=="players"?"":"none";
+  if(v=="compare")renderCmp();if(v=="squad")renderSq()};
+addEventListener("hashchange",route);
+renderGrid();route();
+}
+</script>
+</body>
+</html>
